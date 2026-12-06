@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
 import {
   Alert,
   ScrollView,
@@ -11,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { errorMessage } from "../../../api/client";
 import DocumentsCard from "../../../components/DocumentsCard";
 import ProductShareCard from "../../../components/ProductShareCard";
+import TransferProductModal from "../../../components/TransferProductModal";
 import { colors, fonts, radius, spacing } from "../../../constants/theme";
 import { useProducts } from "../../../context/ProductsContext";
 import {
@@ -22,6 +24,7 @@ import {
 } from "../../../data/mockData";
 import type { Product } from "../../../types";
 import { parseISODate } from "../../../utils/dateUtils";
+import Ionicons from "@expo/vector-icons/build/Ionicons";
 
 const STATUS_DOT_COLOR = {
   active: colors.success,
@@ -78,6 +81,7 @@ export default function ProductDetailScreen() {
 function ProductDetailContent({ product }: { product: Product }) {
   const router = useRouter();
   const { removeProduct } = useProducts();
+  const [transferOpen, setTransferOpen] = useState(false);
 
   const status = getWarrantyStatus(product.warrantyExpiryDate);
 
@@ -129,7 +133,8 @@ function ProductDetailContent({ product }: { product: Product }) {
               style={styles.backButton}
               onPress={() => router.back()}
             >
-              <Text style={styles.backIcon}>←</Text>
+              <Ionicons name="chevron-back" size={22} color={colors.white} />
+              <Text style={styles.backText}>Back</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -284,9 +289,7 @@ function ProductDetailContent({ product }: { product: Product }) {
 
             <TouchableOpacity
               style={[styles.actionCard, styles.actionCardOutline]}
-              onPress={() =>
-                Alert.alert("Transfer Product", "This is a UI demo action.")
-              }
+              onPress={() => setTransferOpen(true)}
             >
               <Text style={styles.actionIcon}>🔗</Text>
 
@@ -306,6 +309,21 @@ function ProductDetailContent({ product }: { product: Product }) {
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      <TransferProductModal
+        visible={transferOpen}
+        productId={product.id}
+        productName={product.name}
+        onClose={() => setTransferOpen(false)}
+        onTransferred={(email) => {
+          setTransferOpen(false);
+          router.replace("/(tabs)");
+          Alert.alert(
+            "Product transferred",
+            `"${product.name}" now belongs to ${email}.`,
+          );
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -379,8 +397,10 @@ const styles = StyleSheet.create({
   },
 
   backButton: {
-    width: 40,
     height: 40,
+    flexDirection: "row",
+    paddingLeft: spacing.xs,
+    paddingRight: spacing.md,
     borderRadius: radius.sm,
     backgroundColor: "rgba(255,255,255,0.15)",
     alignItems: "center",
@@ -388,9 +408,10 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
 
-  backIcon: {
+  backText: {
     color: colors.white,
-    fontSize: 20,
+    fontSize: 16,
+    fontWeight: "600",
   },
 
   headerRow: {
